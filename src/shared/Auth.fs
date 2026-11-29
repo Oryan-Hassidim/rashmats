@@ -14,6 +14,7 @@ open Microsoft.Extensions.Configuration
 open Microsoft.Extensions.DependencyInjection
 open Microsoft.Extensions.Hosting
 open Oxpecker
+open FSharp.UMX // keep last: its % operator must shadow F# quotation splicing
 
 // --- Domain Types (Scott Wlaschin style: make illegal states unrepresentable) ---
 
@@ -42,38 +43,26 @@ module AuthError =
         | EmailNotWhitelisted email -> $"Email '{email}' is not whitelisted in any active organization."
         | OrganizationInactive -> "The organization is inactive."
 
-// TODO: replace all IDs to use [<Mesaure>]
-type UserId = private UserId of Guid
+// IDs are Guids tagged with units of measure (FSharp.UMX): Guid<user> and Guid<org> cannot be mixed up.
+// Use the % operator to tag a Guid or to get the raw Guid back, with a type annotation:
+//   let userId: UserId = %Guid.CreateVersion7()
+//   let raw: Guid = %userId
+[<Measure>] type user
+[<Measure>] type org
+[<Measure>] type holder
 
-module UserId =
-    let create () = UserId(Guid.CreateVersion7())
-    let fromGuid (id: Guid) = UserId id
-    let tryParse (raw: string) =
-        match Guid.TryParse(raw) with
-        | true, guid -> Some(UserId guid)
-        | false, _ -> None
-    let value (UserId id) = id
-    let toString (UserId id) = id.ToString("D")
+type UserId = Guid<user>
+type OrgId = Guid<org>
+type HolderId = Guid<holder>
 
-type OrgId = private OrgId of Guid
+/// Parses a Guid string into any tagged id type, e.g. `tryParseId<org> raw`.
+let tryParseId<[<Measure>] 'm> (raw: string) : Guid<'m> option =
+    match Guid.TryParse(raw) with
+    | true, guid -> Some %guid
+    | false, _ -> None
 
-module OrgId =
-    let create () = OrgId(Guid.CreateVersion7())
-    let fromGuid (id: Guid) = OrgId id
-    let tryParse (raw: string) =
-        match Guid.TryParse(raw) with
-        | true, guid -> Some(OrgId guid)
-        | false, _ -> None
-    let value (OrgId id) = id
-    let toString (OrgId id) = id.ToString("D")
-
-type HolderId = private HolderId of Guid
-
-module HolderId =
-    let create () = HolderId(Guid.CreateVersion7())
-    let fromGuid (id: Guid) = HolderId id
-    let value (HolderId id) = id
-    let toString (HolderId id) = id.ToString("D")
+/// Canonical "D" string form of any tagged id.
+let idToString (id: Guid<'m>) : string = (%id: Guid).ToString("D")
 
 type GoogleSub = private GoogleSub of string
 
@@ -92,11 +81,10 @@ module EmailAddress =
     let create (raw: string) =
         let trimmed = raw.Trim()
 
-        // TODO: Check with built in function for that
-        if String.IsNullOrWhiteSpace trimmed || not (trimmed.Contains('@')) then
-            Error(InvalidClaim(ClaimTypes.Email, "Value is not a valid email address."))
-        else
+        match System.Net.Mail.MailAddress.TryCreate(trimmed) with
+        | true, addr when (match addr with | null -> false | a -> a.Address = trimmed && a.Host.Contains('.')) ->
             Ok(EmailAddress(trimmed.ToLowerInvariant()))
+        | _ -> Error(InvalidClaim(ClaimTypes.Email, "Value is not a valid email address."))
 
     let value (EmailAddress email) = email
 
@@ -288,7 +276,7 @@ let private handleCreatingTicket (upsertGoogleUser: UpsertGoogleUser) (ctx: OAut
                 ctx.Fail(AuthError.describe err)
             | Ok internalUserId ->
                 // הוספת ה-UserId הפנימי כ-Claim לתוך ה-Cookie
-                identity.AddClaim(Claim(AppUserIdClaim, UserId.toString internalUserId))
+                identity.AddClaim(Claim(AppUserIdClaim, idToString internalUserId))
     }
 
 let private requireConfig (config: IConfiguration) (key: string) : string =
@@ -317,7 +305,7 @@ let private tryGetHeaderOrCookie (ctx: HttpContext) (headerName: string) (cookie
         |> Option.map _.Trim()
         |> Option.filter (String.IsNullOrWhiteSpace >> not)
     | _ ->
-        match ctx.Request.Cookies.TryGetValue(cookieName) with
+        match ctx.Request.Cookies.TryGetValue cookieName with
         | true, value ->
             value
             |> Option.ofObj
@@ -331,7 +319,7 @@ let private resolveActiveMembership
     : OrgMembership option =
     let requestedOrgId =
         tryGetHeaderOrCookie ctx ActiveOrgIdHeaderName ActiveOrgIdCookieName
-        |> Option.bind OrgId.tryParse
+        |> Option.bind tryParseId<org>
 
     let requestedOrgSlug =
         tryGetHeaderOrCookie ctx ActiveOrgSlugHeaderName ActiveOrgSlugCookieName
@@ -342,7 +330,7 @@ let private resolveActiveMembership
     match requestedOrgId, requestedOrgSlug with
     | Some orgId, _ ->
         activeMemberships
-        |> List.tryFind (fun m -> OrgId.value m.OrgId = OrgId.value orgId)
+        |> List.tryFind (fun m -> m.OrgId = orgId)
     | None, Some slug ->
         activeMemberships
         |> List.tryFind (fun m -> String.Equals(m.OrgSlug, slug, StringComparison.OrdinalIgnoreCase))
@@ -381,7 +369,7 @@ type TenantRoleHandler
                 | Some identity when identity.IsAuthenticated ->
                     context.User.FindFirstValue(AppUserIdClaim)
                     |> Option.ofObj
-                    |> Option.bind UserId.tryParse
+                    |> Option.bind tryParseId<user>
                 | _ -> None
 
             match httpCtxOpt, userIdOpt with
@@ -494,6 +482,12 @@ let configureAuth
             // הנתיב אליו גוגל מחזיר את המשתמש (חייב להיות מוגדר ב-Google Cloud Console)
             options.CallbackPath <- PathString("/signin-google")
 
+            // In Development over http://localhost the OAuth correlation cookie must not be Secure/SameSite=None,
+            // otherwise some browsers drop it and the Google sign-in fails with a "Correlation failed" error.
+            if isDev then
+                options.CorrelationCookie.SecurePolicy <- CookieSecurePolicy.SameAsRequest
+                options.CorrelationCookie.SameSite <- SameSiteMode.Lax
+
             // הרגע שבו המשתמש חזר מגוגל בהצלחה - הזדמנות לסנכרן מול ה-DB שלך
             options.Events.OnCreatingTicket <- fun ctx ->
                 handleCreatingTicket upsertGoogleUser ctx
@@ -534,26 +528,26 @@ let private meHandler : EndpointHandler =
         | Some tenantCtx ->
             ctx.WriteJson {|
                 user = {|
-                    id = UserId.toString tenantCtx.UserId
+                    id = idToString tenantCtx.UserId
                     email = EmailAddress.value tenantCtx.Email
                     full_name = FullName.value tenantCtx.FullName
                     is_super_admin = tenantCtx.IsSuperAdmin
                 |}
                 active_organization = {|
-                    id = OrgId.toString tenantCtx.ActiveOrgId
+                    id = idToString tenantCtx.ActiveOrgId
                     slug = tenantCtx.ActiveOrgSlug
                     name = tenantCtx.ActiveOrgName
-                    holder_id = HolderId.toString tenantCtx.HolderId
+                    holder_id = idToString tenantCtx.HolderId
                     role = TenantRole.toString tenantCtx.Role
                     role_code = TenantRole.toCode tenantCtx.Role
                 |}
                 available_organizations =
                     tenantCtx.AvailableOrgs
                     |> List.map (fun m -> {|
-                        id = OrgId.toString m.OrgId
+                        id = idToString m.OrgId
                         slug = m.OrgSlug
                         name = m.OrgName
-                        holder_id = HolderId.toString m.HolderId
+                        holder_id = idToString m.HolderId
                         role = TenantRole.toString m.Role
                         role_code = TenantRole.toCode m.Role
                     |})
@@ -569,10 +563,10 @@ let private switchOrgHandler : EndpointHandler =
                 let! body = ctx.BindJson<SwitchOrgRequest>()
 
                 let targetOrg =
-                    match body.org_id |> Option.bind OrgId.tryParse, body.org_slug with
+                    match body.org_id |> Option.bind tryParseId<org>, body.org_slug with
                     | Some id, _ ->
                         tenantCtx.AvailableOrgs
-                        |> List.tryFind (fun m -> OrgId.value m.OrgId = OrgId.value id)
+                        |> List.tryFind (fun m -> m.OrgId = id)
                     | None, Some slug when not (String.IsNullOrWhiteSpace slug) ->
                         tenantCtx.AvailableOrgs
                         |> List.tryFind (fun m -> String.Equals(m.OrgSlug, slug.Trim(), StringComparison.OrdinalIgnoreCase))
@@ -592,11 +586,11 @@ let private switchOrgHandler : EndpointHandler =
                             SameSite = (if isDev then SameSiteMode.Lax else SameSiteMode.None),
                             Path = "/"
                         )
-                    ctx.Response.Cookies.Append(ActiveOrgIdCookieName, OrgId.toString target.OrgId, cookieOpts)
+                    ctx.Response.Cookies.Append(ActiveOrgIdCookieName, idToString target.OrgId, cookieOpts)
                     ctx.Response.Cookies.Append(ActiveOrgSlugCookieName, target.OrgSlug, cookieOpts)
 
                     do! ctx.WriteJson {|
-                        active_org_id = OrgId.toString target.OrgId
+                        active_org_id = idToString target.OrgId
                         active_org_slug = target.OrgSlug
                         role = TenantRole.toString target.Role
                         role_code = TenantRole.toCode target.Role

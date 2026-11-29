@@ -5,6 +5,7 @@ open System.Collections.Concurrent
 open System.Threading.Tasks
 open Microsoft.Extensions.Configuration
 open Auth
+open FSharp.UMX
 
 type MockOrganization = {
     Id: OrgId
@@ -31,28 +32,28 @@ type MockUser = {
 }
 
 type MockAuthStore(config: IConfiguration) =
-    let orgsById = ConcurrentDictionary<Guid, MockOrganization>()
-    let orgsBySlug = ConcurrentDictionary<string, MockOrganization>(StringComparer.OrdinalIgnoreCase)
-    let whitelist = ConcurrentDictionary<string, MockWhitelistEntry list>(StringComparer.OrdinalIgnoreCase)
+    let orgsById = ConcurrentDictionary<OrgId, MockOrganization>()
+    let orgsBySlug = ConcurrentDictionary<string, MockOrganization> StringComparer.OrdinalIgnoreCase
+    let whitelist = ConcurrentDictionary<string, MockWhitelistEntry list> StringComparer.OrdinalIgnoreCase
     let usersByGoogleSub = ConcurrentDictionary<string, MockUser>()
-    let usersById = ConcurrentDictionary<Guid, MockUser>()
-    let superAdminEmails = ConcurrentDictionary<string, bool>(StringComparer.OrdinalIgnoreCase)
+    let usersById = ConcurrentDictionary<UserId, MockUser>()
+    let superAdminEmails = ConcurrentDictionary<string, bool> StringComparer.OrdinalIgnoreCase
 
     let addOrg (idStr: string) (slug: string) (name: string) (isActive: bool) =
         let org = {
-            Id = OrgId.fromGuid (Guid.Parse idStr)
+            Id = %(Guid.Parse idStr)
             Slug = slug
             Name = name
             IsActive = isActive
         }
-        orgsById[OrgId.value org.Id] <- org
+        orgsById[org.Id] <- org
         orgsBySlug[slug] <- org
         org
 
     let addWhitelistEntry (org: MockOrganization) (email: string) (fullName: string) (role: TenantRole) (isActive: bool) =
         let normalized = email.Trim().ToLowerInvariant()
         let entry = {
-            HolderId = HolderId.create ()
+            HolderId = %Guid.CreateVersion7()
             OrgId = org.Id
             Email = normalized
             FullName = fullName
@@ -63,7 +64,7 @@ type MockAuthStore(config: IConfiguration) =
             normalized,
             [ entry ],
             fun _ existing ->
-                let others = existing |> List.filter (fun e -> OrgId.value e.OrgId <> OrgId.value org.Id)
+                let others = existing |> List.filter (fun e -> e.OrgId <> org.Id)
                 others @ [ entry ]
         )
         |> ignore
@@ -124,12 +125,12 @@ type MockAuthStore(config: IConfiguration) =
                 | _ -> ()
 
     let buildMemberships (email: string) : OrgMembership list =
-        match whitelist.TryGetValue(email) with
+        match whitelist.TryGetValue email with
         | false, _ -> []
         | true, entries ->
             entries
             |> List.choose (fun entry ->
-                match orgsById.TryGetValue(OrgId.value entry.OrgId) with
+                match orgsById.TryGetValue entry.OrgId with
                 | false, _ -> None
                 | true, org ->
                     Some {
@@ -160,7 +161,7 @@ type MockAuthStore(config: IConfiguration) =
                     usersByGoogleSub.AddOrUpdate(
                         key,
                         (fun _ -> {
-                            Id = UserId.create ()
+                            Id = %Guid.CreateVersion7()
                             GoogleSub = userInfo.GoogleSub
                             Email = userInfo.Email
                             FullName = userInfo.FullName
@@ -174,29 +175,29 @@ type MockAuthStore(config: IConfiguration) =
                         })
                     )
 
-                usersById[UserId.value stored.Id] <- stored
-                Task.FromResult(Ok stored.Id)
+                usersById[stored.Id] <- stored
+                stored.Id |> Ok
+                |> Task.FromResult
 
     /// In-memory mock implementation of ResolveUserAuthContext for Member/Admin tenant authorization.
     member _.ResolveUserAuthContext : ResolveUserAuthContext =
         fun userId ->
-            match usersById.TryGetValue(UserId.value userId) with
+            match usersById.TryGetValue userId with
             | false, _ -> Task.FromResult(Error MissingPrincipal)
             | true, user ->
                 let email = EmailAddress.value user.Email
                 let memberships = buildMemberships email
 
                 if List.isEmpty memberships then
-                    Task.FromResult(Error(EmailNotWhitelisted email))
+                    EmailNotWhitelisted email |> Error
                 elif not (memberships |> List.exists (fun m -> m.OrgIsActive && m.HolderIsActive)) then
-                    Task.FromResult(Error OrganizationInactive)
+                    Error OrganizationInactive
                 else
-                    Task.FromResult(
-                        Ok {
-                            UserId = user.Id
-                            Email = user.Email
-                            FullName = user.FullName
-                            IsSuperAdmin = user.IsSuperAdmin
-                            Memberships = memberships
-                        }
-                    )
+                    Ok {
+                        UserId = user.Id
+                        Email = user.Email
+                        FullName = user.FullName
+                        IsSuperAdmin = user.IsSuperAdmin
+                        Memberships = memberships
+                    }
+                |> Task.FromResult
