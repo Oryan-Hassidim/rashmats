@@ -37,7 +37,7 @@ export default defineConfig({
   root: srcDir,
   envDir: repoRoot,
   build: {
-    outDir: resolve(repoRoot, "dist"),
+    outDir: resolve(srcDir, "dist"),
     emptyOutDir: true,
     rollupOptions: {
       input: discoverMpaInputs(),
@@ -52,7 +52,7 @@ export default defineConfig({
   },
   fmt: {},
   lint: {
-    ignorePatterns: ["dist/**", "src/bin/**", "src/obj/**"],
+    ignorePatterns: ["src/dist/**", "src/bin/**", "src/obj/**"],
     jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
     rules: { "vite-plus/prefer-vite-plus-imports": "error" },
     options: { typeAware: true, typeCheck: true },
