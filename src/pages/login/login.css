@@ -1,0 +1,15 @@
+@layer components {
+  login-page {
+    display: grid;
+    min-block-size: 100dvh;
+    place-items: center;
+    padding: var(--space-md);
+
+    section {
+      display: grid;
+      gap: var(--space-md);
+      max-inline-size: 24rem;
+      inline-size: 100%;
+    }
+  }
+}

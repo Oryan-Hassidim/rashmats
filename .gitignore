@@ -495,3 +495,10 @@ $RECYCLE.BIN/
 .schemathesis/
 
 *.local.json
+
+# Vite / Vite+
+dist/
+dist-ssr/
+.vite/
+*.local
+

@@ -1,5 +1,7 @@
+open System
 open Microsoft.AspNetCore.Builder
 open Microsoft.AspNetCore.Http
+open Microsoft.AspNetCore.HttpOverrides
 open Microsoft.Extensions.Configuration
 open Microsoft.Extensions.DependencyInjection
 open Oxpecker
@@ -49,7 +51,24 @@ let main args =
     let builder = WebApplication.CreateBuilder(args)
     let authStore = MockDb.MockAuthStore(builder.Configuration)
 
+    let frontendOrigin =
+        builder.Configuration["Authentication:FrontendBaseUrl"]
+        |> Option.ofObj
+        |> Option.map _.Trim().TrimEnd('/')
+        |> Option.filter (fun s -> not (String.IsNullOrWhiteSpace s))
+
     builder.Services
+        .AddCors(fun options ->
+            options.AddDefaultPolicy(fun policy ->
+                match frontendOrigin with
+                | Some origin ->
+                    policy
+                        .WithOrigins(origin)
+                        .AllowAnyHeader()
+                        .AllowAnyMethod()
+                        .AllowCredentials()
+                    |> ignore
+                | None -> ()))
         .AddRouting()
         .AddOxpecker()
     |> Auth.configureAuth
@@ -59,9 +78,16 @@ let main args =
         authStore.ResolveUserAuthContext
     |> ignore
 
+    let forwardedHeadersOptions =
+        ForwardedHeadersOptions(
+            ForwardedHeaders = (ForwardedHeaders.XForwardedFor ||| ForwardedHeaders.XForwardedProto)
+        )
+
     let app = builder.Build()
 
-    app.UseRouting()
+    app.UseForwardedHeaders(forwardedHeadersOptions)
+        .UseRouting()
+        .UseCors()
         .UseAuthentication()
         .UseAuthorization()
         .Use(Default.exceptionMiddleware)

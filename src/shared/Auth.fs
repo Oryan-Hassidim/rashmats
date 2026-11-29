@@ -418,9 +418,9 @@ let requireAdmin (endpoint: Endpoint) : Endpoint =
 
 let private isSafeInternalPath (path: string) : bool =
     not (String.IsNullOrWhiteSpace path)
-    && path.StartsWith('/')
-    && not (path.StartsWith("//"))
-    && not (path.StartsWith("/\\"))
+    && path.StartsWith '/'
+    && not (path.StartsWith "//")
+    && not (path.StartsWith "/\\")
 
 let private frontendBaseUrl (config: IConfiguration) : string =
     optionalConfig config "Authentication:FrontendBaseUrl"
@@ -429,7 +429,7 @@ let private frontendBaseUrl (config: IConfiguration) : string =
 let private buildRedirectUrl (config: IConfiguration) (relativePath: string) : string =
     match frontendBaseUrl config with
     | "" -> relativePath
-    | baseUrl -> baseUrl.TrimEnd('/') + relativePath
+    | baseUrl -> baseUrl.TrimEnd '/' + relativePath
 
 let configureAuth
     (config: IConfiguration)
@@ -497,7 +497,7 @@ let configureAuth
                     match Option.ofObj ctx.Properties with
                     | None -> "AUTH_FAILED"
                     | Some props ->
-                        match props.Items.TryGetValue(AuthErrorPropertyKey) with
+                        match props.Items.TryGetValue AuthErrorPropertyKey with
                         | true, code ->
                             code
                             |> Option.ofObj
@@ -604,7 +604,7 @@ let authEndpoints (config: IConfiguration) : Endpoint list = [
             let returnTo =
                 ctx.TryGetQueryValue "return_to"
                 |> Option.filter isSafeInternalPath
-                |> Option.defaultValue "/my-custody"
+                |> Option.defaultValue "/pages/my-custody/"
 
             let redirectUri = buildRedirectUrl config returnTo
             let props = AuthenticationProperties(RedirectUri = redirectUri)
@@ -613,10 +613,10 @@ let authEndpoints (config: IConfiguration) : Endpoint list = [
         // 2. התנתקות: מוחק את ה-Cookie ומחזיר לפרונטאנד
         route "/auth/logout" (fun (ctx: HttpContext) ->
             task {
-                do! ctx.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme)
-                ctx.Response.Cookies.Delete(ActiveOrgIdCookieName)
-                ctx.Response.Cookies.Delete(ActiveOrgSlugCookieName)
-                ctx.Response.Redirect(buildRedirectUrl config "/login")
+                do! ctx.SignOutAsync CookieAuthenticationDefaults.AuthenticationScheme
+                ctx.Response.Cookies.Delete ActiveOrgIdCookieName
+                ctx.Response.Cookies.Delete ActiveOrgSlugCookieName
+                ctx.Response.Redirect(buildRedirectUrl config "/pages/login/")
             })
 
         // 3. פרטי המשתמש המחובר, הארגון הפעיל והתפקיד (Member / Admin)

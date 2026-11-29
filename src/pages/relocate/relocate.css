@@ -1,0 +1,11 @@
+@layer components {
+  relocate-page {
+    display: block;
+    padding: var(--space-md);
+
+    main {
+      display: grid;
+      gap: var(--space-md);
+    }
+  }
+}
