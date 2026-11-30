@@ -1,7 +1,9 @@
-import { customElement, FASTElement, html } from "@microsoft/fast-element";
+import { customElement, FASTElement, html, ViewTemplate } from "@microsoft/fast-element";
+import "../../shared/components/app-navbar.ts";
 import { MyCustodyPageViewModel } from "./my-custody.vm.ts";
 
-const template = html<MyCustodyPage>`
+const template :ViewTemplate<MyCustodyPage> = html`
+  <app-navbar></app-navbar>
   <main>
     <header>
       <h1>My Custody</h1>

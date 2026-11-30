@@ -2,7 +2,7 @@ import { customElement, FASTElement, html, when } from "@microsoft/fast-element"
 import { BACKEND_AUTH_ORIGIN } from "../../shared/api/config.ts";
 import { LoginPageViewModel } from "./login.vm.ts";
 
-const googleLoginUrl = `${BACKEND_AUTH_ORIGIN}/auth/login/google?return_to=${encodeURIComponent("/pages/my-custody/")}`;
+const googleLoginUrl = `${BACKEND_AUTH_ORIGIN}/auth/login/google?return_to=${encodeURIComponent("/my-custody/")}`;
 
 const template = html<LoginPage>`
   <main>

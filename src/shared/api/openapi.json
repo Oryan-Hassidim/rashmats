@@ -1,0 +1,663 @@
+{
+  "openapi": "3.2.0",
+  "info": {
+    "title": "Rashmatz | v1",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:57861"
+    }
+  ],
+  "paths": {
+    "/auth/me": {
+      "get": {
+        "tags": [
+          "shared"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unit"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/active-org": {
+      "post": {
+        "tags": [
+          "shared"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwitchOrgRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SwitchOrgResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unit"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/": {
+      "get": {
+        "tags": [
+          "shared"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/login": {
+      "get": {
+        "tags": [
+          "login"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginPageDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/my-custody": {
+      "get": {
+        "tags": [
+          "my-custody"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyCustodySummaryDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/my-transfers": {
+      "get": {
+        "tags": [
+          "shared"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteSummaryDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/audit/scan": {
+      "get": {
+        "tags": [
+          "shared"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteSummaryDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/dashboard": {
+      "get": {
+        "tags": [
+          "shared"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteSummaryDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transfers/new": {
+      "get": {
+        "tags": [
+          "shared"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteSummaryDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transfers/history": {
+      "get": {
+        "tags": [
+          "shared"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteSummaryDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/inventory": {
+      "get": {
+        "tags": [
+          "shared"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteSummaryDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/holders": {
+      "get": {
+        "tags": [
+          "shared"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteSummaryDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/audits": {
+      "get": {
+        "tags": [
+          "shared"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteSummaryDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/items/relocate": {
+      "get": {
+        "tags": [
+          "relocate"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelocateSummaryDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/super-admin/organizations": {
+      "get": {
+        "tags": [
+          "shared"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteSummaryDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/navbar": {
+      "get": {
+        "tags": [
+          "shared"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NavbarDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ErrorResponseDto": {
+        "required": [
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          }
+        }
+      },
+      "FSharpOptionOfstring": {
+        "type": "string"
+      },
+      "LoginPageDto": {
+        "required": [
+          "page",
+          "error"
+        ],
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "MeResponseDto": {
+        "required": [
+          "user",
+          "active_organization",
+          "available_organizations"
+        ],
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/UserSummaryDto"
+          },
+          "active_organization": {
+            "$ref": "#/components/schemas/OrgMembershipDto"
+          },
+          "available_organizations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrgMembershipDto"
+            }
+          }
+        }
+      },
+      "MyCustodySummaryDto": {
+        "required": [
+          "screen",
+          "organization",
+          "role",
+          "user"
+        ],
+        "type": "object",
+        "properties": {
+          "screen": {
+            "type": "string"
+          },
+          "organization": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "user": {
+            "type": "string"
+          }
+        }
+      },
+      "NavbarDto": {
+        "required": [
+          "user",
+          "active_organization",
+          "available_organizations",
+          "nav_items"
+        ],
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/UserSummaryDto"
+          },
+          "active_organization": {
+            "$ref": "#/components/schemas/OrgMembershipDto"
+          },
+          "available_organizations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrgMembershipDto"
+            }
+          },
+          "nav_items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NavItemDto"
+            }
+          }
+        }
+      },
+      "NavItemDto": {
+        "required": [
+          "key",
+          "label",
+          "href",
+          "section"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "href": {
+            "type": "string"
+          },
+          "section": {
+            "type": "string"
+          }
+        }
+      },
+      "OrgMembershipDto": {
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "holder_id",
+          "role",
+          "role_code"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "holder_id": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "role_code": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "RelocateSummaryDto": {
+        "required": [
+          "screen",
+          "organization",
+          "role",
+          "user"
+        ],
+        "type": "object",
+        "properties": {
+          "screen": {
+            "type": "string"
+          },
+          "organization": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "user": {
+            "type": "string"
+          }
+        }
+      },
+      "RouteSummaryDto": {
+        "required": [
+          "screen",
+          "organization",
+          "role",
+          "user"
+        ],
+        "type": "object",
+        "properties": {
+          "screen": {
+            "type": "string"
+          },
+          "organization": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "user": {
+            "type": "string"
+          }
+        }
+      },
+      "SwitchOrgRequest": {
+        "type": "object",
+        "properties": {
+          "org_id": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FSharpOptionOfstring"
+              }
+            ]
+          },
+          "org_slug": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FSharpOptionOfstring"
+              }
+            ]
+          }
+        }
+      },
+      "SwitchOrgResponseDto": {
+        "required": [
+          "active_org_id",
+          "active_org_slug",
+          "role",
+          "role_code"
+        ],
+        "type": "object",
+        "properties": {
+          "active_org_id": {
+            "type": "string"
+          },
+          "active_org_slug": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "role_code": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "Unit": {
+        "type": "object"
+      },
+      "UserSummaryDto": {
+        "required": [
+          "id",
+          "email",
+          "full_name",
+          "is_super_admin"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "full_name": {
+            "type": "string"
+          },
+          "is_super_admin": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "login"
+    },
+    {
+      "name": "my-custody"
+    },
+    {
+      "name": "relocate"
+    },
+    {
+      "name": "shared"
+    }
+  ]
+}

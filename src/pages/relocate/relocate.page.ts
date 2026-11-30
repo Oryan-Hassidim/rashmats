@@ -1,7 +1,9 @@
 import { customElement, FASTElement, html } from "@microsoft/fast-element";
+import "../../shared/components/app-navbar.ts";
 import { RelocatePageViewModel } from "./relocate.vm.ts";
 
 const template = html<RelocatePage>`
+  <app-navbar></app-navbar>
   <main>
     <header>
       <h1>Quick Relocate</h1>

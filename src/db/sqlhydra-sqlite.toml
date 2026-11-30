@@ -1,0 +1,13 @@
+[general]
+connection = "Data Source=db/rashmatz.db"
+output = "db/Schema.fs"
+namespace = "Rashmatz.Db"
+cli_mutable = true
+
+[readers]
+method = "SqlHydra.Query"
+reader_type = "System.Data.IDataReader"
+
+[filters]
+include = ["*"]
+exclude = []

@@ -1,7 +1,7 @@
 import { readdirSync, statSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { defineConfig } from "vite-plus";
+import { defineConfig, type Plugin } from "vite-plus";
 
 const repoRoot = dirname(fileURLToPath(import.meta.url));
 const srcDir = resolve(repoRoot, "src");
@@ -33,9 +33,96 @@ function discoverMpaInputs(): Record<string, string> {
   return inputs;
 }
 
+function discoverSliceRoutes(): Set<string> {
+  return new Set(
+    readdirSync(pagesDir, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name),
+  );
+}
+
+/**
+ * Exposes `src/pages/<slice>/index.html` as `/<slice>/` directly under the domain root
+ * in dev, preview, and production builds (no `/pages/` prefix in URLs).
+ */
+function sliceRootRoutingPlugin(): Plugin {
+  const slices = discoverSliceRoutes();
+
+  function parseSlicePath(url: string | undefined) {
+    if (!url) return null;
+    const [pathname = "", query] = url.split("?");
+    const match = /^\/([^/]+)(\/.*)?$/.exec(pathname);
+    if (!match) return null;
+    const slice = match[1];
+    if (!slice || !slices.has(slice)) return null;
+    const rest = match[2] ?? "";
+    return { slice, rest, query };
+  }
+
+  function rewriteDevUrl(url: string | undefined): string | undefined {
+    const parsed = parseSlicePath(url);
+    if (!parsed) return url;
+    const suffix = parsed.rest === "" || parsed.rest === "/" ? "/index.html" : parsed.rest;
+    const rewritten = `/pages/${parsed.slice}${suffix}`;
+    return parsed.query ? `${rewritten}?${parsed.query}` : rewritten;
+  }
+
+  function rewritePreviewUrl(url: string | undefined): string | undefined {
+    const parsed = parseSlicePath(url);
+    if (!parsed) return url;
+    if (parsed.rest !== "" && parsed.rest !== "/") return url;
+    const rewritten = `/${parsed.slice}/index.html`;
+    return parsed.query ? `${rewritten}?${parsed.query}` : rewritten;
+  }
+
+  return {
+    name: "slice-root-routing",
+    enforce: "post",
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const parsed = parseSlicePath(req.url);
+        if (parsed && parsed.rest === "") {
+          const location = `/${parsed.slice}/${parsed.query ? `?${parsed.query}` : ""}`;
+          res.writeHead(302, { Location: location });
+          res.end();
+          return;
+        }
+        req.url = rewriteDevUrl(req.url);
+        next();
+      });
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const parsed = parseSlicePath(req.url);
+        if (parsed && parsed.rest === "") {
+          const location = `/${parsed.slice}/${parsed.query ? `?${parsed.query}` : ""}`;
+          res.writeHead(302, { Location: location });
+          res.end();
+          return;
+        }
+        req.url = rewritePreviewUrl(req.url);
+        next();
+      });
+    },
+    generateBundle(_options, bundle) {
+      for (const [fileName, chunk] of Object.entries(bundle)) {
+        if (chunk.type === "asset" && fileName.startsWith("pages/") && fileName.endsWith(".html")) {
+          this.emitFile({
+            type: "asset",
+            fileName: fileName.slice("pages/".length),
+            source: chunk.source,
+          });
+          delete bundle[fileName];
+        }
+      }
+    },
+  };
+}
+
 export default defineConfig({
   root: srcDir,
   envDir: repoRoot,
+  plugins: [sliceRootRoutingPlugin()],
   build: {
     outDir: resolve(srcDir, "dist"),
     emptyOutDir: true,
